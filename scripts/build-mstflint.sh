@@ -31,6 +31,7 @@ export CXX="${CROSS_PREFIX}g++"
 export AR="${CROSS_PREFIX}ar"
 export RANLIB="${CROSS_PREFIX}ranlib"
 export STRIP="${CROSS_PREFIX}strip"
+export CXXFLAGS="${CXXFLAGS:-} -std=gnu++11"
 
 TARGET_TRIPLE=$("$CC" -dumpmachine)
 printf 'QNAP toolchain: %s\n' "$TARGET_TRIPLE"
