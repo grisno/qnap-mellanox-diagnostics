@@ -57,7 +57,6 @@ cd build
     --disable-inband \
     --disable-rdmem \
     --disable-openssl \
-    --enable-all-static \
     --enable-static-libstdcpp
 
 make -j2
