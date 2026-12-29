@@ -40,4 +40,4 @@ El primer artefacto será candidato de laboratorio hasta que se instale en el TS
 - El NAS descarga el artefacto de la ejecución concreta y verifica SHA-256.
 - La instalación queda separada de la descarga.
 
-Estado actual: definición del destino y alcance. El workflow y el QPKG todavía no están implementados.
+Estado actual: `develop` contiene el collector, el empaquetado QPKG y un workflow de GitHub Actions que compila `mstflint` con la toolchain x86 de QNAP y sube el `.qpkg` junto con su SHA-256 como artefacto de la ejecución. El primer build debe completarse y el paquete debe probarse en el TS-1685 antes de considerarlo validado. La rama `main` aún conserva solo el commit semilla; el flujo de trabajo se integrará allí después de revisar el resultado de `develop`.
