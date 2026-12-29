@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-WORK_DIR=${WORK_DIR:-"$RUNNER_TEMP/qnap-mellanox-build"}
+WORK_DIR=${WORK_DIR:-"${RUNNER_TEMP:-/tmp}/qnap-mellanox-build"}
 TOOLCHAIN_URL='https://downloads.sourceforge.net/project/qosgpl/QNAP%20NAS%20Tool%20Chains/Cross%20Toolchain%20SDK%20%28x86%29%2020180115.tgz'
 TOOLCHAIN_SHA256='b7d5c135a9dc7ae746b91dfd6026edf46d488f105b7e40457a873df7ce6bfc8b'
 MSTFLINT_TAG='v4.31.0-1'
@@ -15,10 +15,10 @@ curl --fail --location --retry 3 "$TOOLCHAIN_URL" -o "$WORK_DIR/qnap-toolchain.t
 printf '%s  %s\n' "$TOOLCHAIN_SHA256" "$WORK_DIR/qnap-toolchain.tgz" | sha256sum --check
 tar -xzf "$WORK_DIR/qnap-toolchain.tgz" -C "$WORK_DIR/toolchain"
 
-GCC=$(find "$WORK_DIR/toolchain" -type f -o -type l | grep '/bin/[^/]*gcc$' | sort | head -n 1 || true)
+GCC=$(find "$WORK_DIR/toolchain" \( -type f -o -type l \) -path '*/bin/*gcc' | sort | head -n 1 || true)
 if [ -z "$GCC" ] || [ ! -x "$GCC" ]; then
     printf '%s\n' 'Could not locate an executable GCC in the QNAP x86 toolchain.' >&2
-    find "$WORK_DIR/toolchain" -maxdepth 5 -type f -o -type l >&2
+    find "$WORK_DIR/toolchain" -maxdepth 5 \( -type f -o -type l \) >&2
     exit 1
 fi
 
@@ -77,6 +77,12 @@ for binary in "$WORK_DIR"/stage/usr/bin/*; do
     fi
 done
 
-mkdir -p "$ROOT_DIR/package/x86_64"
+mkdir -p "$ROOT_DIR/package/x86_64" "$ROOT_DIR/package/shared/share/doc/QNAPMellTools"
 cp -a "$WORK_DIR/stage/usr/." "$ROOT_DIR/package/x86_64/"
+cp "$WORK_DIR/source/mstflint/LICENSE" "$ROOT_DIR/package/shared/share/doc/QNAPMellTools/"
+cp "$WORK_DIR/source/mstflint/COPYING" "$ROOT_DIR/package/shared/share/doc/QNAPMellTools/"
+printf 'mstflint_tag=%s\nmstflint_commit=%s\nqnap_toolchain_sha256=%s\n' \
+    "$MSTFLINT_TAG" "$MSTFLINT_COMMIT" "$TOOLCHAIN_SHA256" \
+    > "$ROOT_DIR/package/shared/share/doc/QNAPMellTools/SOURCE-REVISION"
+chmod 755 "$ROOT_DIR/package/shared/bin/mellanox-query"
 printf 'Installed staged files into %s/package/x86_64\n' "$ROOT_DIR"
