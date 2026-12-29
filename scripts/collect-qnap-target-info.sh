@@ -28,24 +28,25 @@ umask 077
         ldd --version 2>&1 | sed -n '1,2p'
     fi
 
-    printf '\n%s\n' '[Mellanox PCI devices]'
+    printf '\n%s\n' '[PCI inventory from BusyBox lspci]'
     if command -v lspci >/dev/null 2>&1; then
-        lspci -nn -d 15b3: 2>&1 || true
-    else
-        found=0
-        for dev in /sys/bus/pci/devices/*; do
-            [ -r "$dev/vendor" ] || continue
-            [ "$(cat "$dev/vendor")" = '0x15b3' ] || continue
-            found=1
-            printf '%s vendor=%s device=%s subsystem_vendor=%s subsystem_device=%s\n' \
-                "${dev##*/}" \
-                "$(cat "$dev/vendor" 2>/dev/null || true)" \
-                "$(cat "$dev/device" 2>/dev/null || true)" \
-                "$(cat "$dev/subsystem_vendor" 2>/dev/null || true)" \
-                "$(cat "$dev/subsystem_device" 2>/dev/null || true)"
-        done
-        [ "$found" -eq 1 ] || printf '%s\n' 'No Mellanox PCI function found in sysfs.'
+        lspci -m 2>&1 || true
     fi
+
+    printf '\n%s\n' '[Mellanox PCI functions from sysfs]'
+    found=0
+    for dev in /sys/bus/pci/devices/*; do
+        [ -r "$dev/vendor" ] || continue
+        [ "$(cat "$dev/vendor")" = '0x15b3' ] || continue
+        found=1
+        printf '%s vendor=%s device=%s subsystem_vendor=%s subsystem_device=%s\n' \
+            "${dev##*/}" \
+            "$(cat "$dev/vendor" 2>/dev/null || true)" \
+            "$(cat "$dev/device" 2>/dev/null || true)" \
+            "$(cat "$dev/subsystem_vendor" 2>/dev/null || true)" \
+            "$(cat "$dev/subsystem_device" 2>/dev/null || true)"
+    done
+    [ "$found" -eq 1 ] || printf '%s\n' 'No Mellanox PCI function found in sysfs.'
 
     printf '\n%s\n' '[Loaded Mellanox/RDMA modules]'
     if command -v lsmod >/dev/null 2>&1; then
