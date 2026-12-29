@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+
+QPKG_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+MSTFLINT="$QPKG_ROOT/usr/bin/mstflint"
+DEVICE=${1:-0a:00.0}
+
+case "$DEVICE" in
+    [0-9a-fA-F][0-9a-fA-F]:[0-9a-fA-F][0-9a-fA-F].[0-7]) ;;
+    *)
+        printf '%s\n' 'Usage: mellanox-query [PCI-BDF, default 0a:00.0]' >&2
+        exit 2
+        ;;
+esac
+
+if [ ! -x "$MSTFLINT" ]; then
+    printf 'mstflint not found: %s\n' "$MSTFLINT" >&2
+    exit 1
+fi
+
+exec "$MSTFLINT" -d "$DEVICE" q
