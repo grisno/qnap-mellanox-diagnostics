@@ -1,0 +1,62 @@
+name: Build QPKG
+
+on:
+  push:
+    branches:
+      - develop
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            autoconf automake build-essential binutils curl git libtool pkg-config
+
+      - name: Install pinned QDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          qdk_url='https://github.com/qnap-dev/QDK/releases/download/v2.5.4/qdk_2.5.4_amd64.deb'
+          qdk_sha256='b6c0b95b61c11e24b9b50d76a647a7d420fdd5d31d36176e411ab8d604ff55d3'
+          curl --fail --location --retry 3 "$qdk_url" -o "$RUNNER_TEMP/qdk.deb"
+          printf '%s  %s\n' "$qdk_sha256" "$RUNNER_TEMP/qdk.deb" | sha256sum --check
+          sudo apt-get install -y "$RUNNER_TEMP/qdk.deb"
+
+      - name: Cross-compile mstflint
+        run: bash scripts/build-mstflint.sh
+
+      - name: Build QPKG
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd package
+          qbuild --build-arch x86_64 --build-dir "$RUNNER_TEMP/qpkg-build"
+          mapfile -t packages < <(find "$RUNNER_TEMP/qpkg-build" -maxdepth 1 -type f -name '*.qpkg' -print)
+          if [ "${#packages[@]}" -ne 1 ]; then
+            printf 'Expected one QPKG, found %s\n' "${#packages[@]}" >&2
+            find "$RUNNER_TEMP/qpkg-build" -maxdepth 2 -type f -print >&2
+            exit 1
+          fi
+          mkdir -p "$GITHUB_WORKSPACE/artifacts"
+          cp "${packages[0]}" "$GITHUB_WORKSPACE/artifacts/"
+          cd "$GITHUB_WORKSPACE/artifacts"
+          sha256sum ./*.qpkg > ./*.qpkg.sha256
+          ls -lh
+
+      - name: Upload QPKG and SHA-256
+        uses: actions/upload-artifact@v4
+        with:
+          name: qnap-mellanox-diagnostics-qpkg
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: 30
