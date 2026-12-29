@@ -1,38 +1,43 @@
 # QNAP Mellanox Diagnostics
 
-QPKG de diagnóstico para equipos QNAP x86_64. El primer destino de laboratorio es TS-1685 con QTS 5.2.12.3715.
+QPKG de diagnóstico para equipos QNAP x86_64. El destino inicial es TS-1685 con QTS 5.2.12.3715 y kernel 5.10.60-qnap.
 
-El repositorio separa tres etapas:
+## Objetivo del laboratorio
 
-1. Compilación de las herramientas Mellanox en GitHub Actions.
-2. Generación de un QPKG reproducible con QDK y checksum SHA-256.
-3. Descarga del artefacto desde el QNAP para instalación y validación local.
+Compilar herramientas Mellanox en GitHub Actions, empaquetarlas como QPKG y permitir que el NAS descargue el artefacto con su checksum SHA-256. La descarga no instala el paquete ni modifica firmware.
 
-La compilación y la descarga no instalarán ni modificarán firmware automáticamente.
+## Destino conocido
+
+La información del proyecto QNAP identifica el adaptador como ConnectX-4 EN 50GbE dual-port:
+
+- Part number: `MCX414A-GCA_Ax`
+- PSID: `MT_2610110035`
+- Firmware: `12.28.4706`
+- PCI functions: `0a:00.0` y `0a:00.1`
+- Arquitectura: `x86_64`
+- GNU libc: `2.21`
+
+La identificación de tarjeta procede de la salida de `flint -d 0a:00.0 q full` registrada en el proyecto QNAP. El NAS ya contiene una referencia de MFT 4.31.0-149 en `/share/CACHEDEV1_DATA/Public/mft_4.31.0-149_amd64/data/usr/bin`.
+
+El inventario actual del NAS confirma el kernel y la libc. Su `lspci` de BusyBox no admite `-d`; por ello, el collector usa sysfs para enumerar los dispositivos PCI de Mellanox.
 
 ## Alcance inicial
 
-La primera herramienta candidata es `mstflint`, desde el repositorio oficial de Mellanox. El paquete se limitará a consultas de inventario y firmware durante la primera validación. Las operaciones de actualización o escritura de firmware quedan fuera del flujo de uso documentado.
+La primera herramienta candidata es `mstflint`, desde el repositorio público de Mellanox. La primera iteración se limitará a consultas de inventario y firmware. No se documentarán ni expondrán comandos de actualización o escritura de firmware.
 
-La interfaz de consulta no constituye una frontera de seguridad: el binario upstream de `mstflint` incluye funciones de escritura. El paquete debe describirlo claramente y no ofrecer comandos de escritura en sus wrappers.
+El binario upstream incluye funciones de escritura. Ocultar esas opciones en un wrapper mejora el flujo de uso, pero no crea una frontera de seguridad para un administrador con acceso al NAS.
 
-## Compatibilidad pendiente
+## Compatibilidad
 
-La arquitectura del NAS y la versión de QTS están identificadas, pero aún falta fijar la ABI de usuario de la instalación objetivo y el modelo/PSID de la tarjeta. El artefacto no se debe considerar validado para instalación hasta comprobar esas dos propiedades y ejecutar las consultas en el TS-1685.
+La ABI del objetivo ya está identificada como GNU libc 2.21. La compilación deberá usar una toolchain o sysroot compatible con ese nivel; un binario compilado contra una libc más reciente no se aceptará como QNAP-compatible.
 
-Para recopilar esos datos, usar:
-
-```sh
-sh scripts/collect-qnap-target-info.sh
-```
-
-El informe se guarda localmente con permisos restringidos. Revísalo antes de compartirlo.
+El primer artefacto será candidato de laboratorio hasta que se instale en el TS-1685 y se verifiquen las consultas con la tarjeta identificada.
 
 ## Flujo previsto
 
-- El workflow de GitHub Actions se ejecuta en `develop` para compilar y empaquetar cada cambio.
-- Tras integrar el workflow en la rama predeterminada, el NAS podrá iniciar una compilación manual y descargar el artefacto de esa ejecución.
-- El cliente del NAS verificará SHA-256 y dejará el `.qpkg` preparado para instalar.
-- La instalación será una acción separada.
+- GitHub Actions compila y empaqueta en cambios de `develop`.
+- El workflow manual se integrará en la rama predeterminada antes de que el NAS pueda iniciarlo mediante `workflow_dispatch`.
+- El NAS descarga el artefacto de la ejecución concreta y verifica SHA-256.
+- La instalación queda separada de la descarga.
 
-Estado actual: definición inicial del alcance y recopilación de datos del destino. El empaquetado todavía no está validado.
+Estado actual: definición del destino y alcance. El workflow y el QPKG todavía no están implementados.
