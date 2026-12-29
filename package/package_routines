@@ -1,0 +1,1 @@
+# No install-time hooks are needed. The package only installs command-line tools.
