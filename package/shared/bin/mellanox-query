@@ -2,7 +2,7 @@
 set -eu
 
 QPKG_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-MSTFLINT="$QPKG_ROOT/usr/bin/mstflint"
+MSTFLINT="$QPKG_ROOT/bin/mstflint"
 DEVICE=${1:-0a:00.0}
 
 case "$DEVICE" in
