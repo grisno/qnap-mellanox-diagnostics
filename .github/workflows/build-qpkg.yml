@@ -50,7 +50,8 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/artifacts"
           cp "${packages[0]}" "$GITHUB_WORKSPACE/artifacts/"
           cd "$GITHUB_WORKSPACE/artifacts"
-          sha256sum ./*.qpkg > ./*.qpkg.sha256
+          qpkg_name=$(basename "${packages[0]}")
+          sha256sum "$qpkg_name" > "$qpkg_name.sha256"
           ls -lh
 
       - name: Upload QPKG and SHA-256
