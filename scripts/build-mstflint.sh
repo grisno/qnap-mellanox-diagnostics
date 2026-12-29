@@ -53,12 +53,9 @@ cd build
     --host="$TARGET_TRIPLE" \
     --prefix=/usr \
     --disable-dc \
-    --disable-fw-mgr \
     --disable-inband \
     --disable-rdmem \
-    --disable-adb-generic-tools \
     --disable-openssl \
-    --disable-xml2 \
     --enable-all-static \
     --enable-static-libstdcpp
 
