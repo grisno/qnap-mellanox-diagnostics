@@ -64,6 +64,7 @@ make DESTDIR="$WORK_DIR/stage" install
 
 for binary in "$WORK_DIR"/stage/usr/bin/*; do
     [ -f "$binary" ] || continue
+    readelf -h "$binary" >/dev/null 2>&1 || continue
     "$STRIP" "$binary"
     max_glibc=$(readelf --version-info "$binary" 2>/dev/null \
         | sed -n 's/.*Name: \(GLIBC_[0-9.]*\).*/\1/p' \
